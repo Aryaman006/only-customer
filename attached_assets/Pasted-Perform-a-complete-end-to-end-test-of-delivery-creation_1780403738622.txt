@@ -1,0 +1,118 @@
+Perform a complete end-to-end test of delivery creation, payment verification, automatic rider assignment, pickup OTP generation, and realtime assignment reception using the following test data.
+
+Test Delivery
+
+Parcel Type:
+Small Package
+
+Weight:
+1 kg
+
+Pickup Address:
+Brahmin Para, Titagarh, Kolkata Metropolitan Area, Barrackpore, North 24 Parganas, West Bengal, 700119, India
+
+Delivery Address:
+tatagate
+
+Receiver Name:
+Aryaman Singh
+
+Receiver Phone:
++916289379872
+
+Receiver Email:
+[aryamansingh005@gmail.com](mailto:aryamansingh005@gmail.com)
+
+---
+
+Validation Steps
+
+1. Create Delivery
+
+* Verify delivery row is created successfully.
+* Verify tracking_id is generated.
+* Verify payment verification succeeds.
+* Verify status initially becomes Order Created.
+
+2. Automatic Rider Assignment
+
+* Verify eligible riders are filtered using:
+
+  * approved = true
+  * online = true
+  * available = true
+  * is_active = true
+
+* Verify nearest rider is selected using latitude/longitude.
+
+* Verify rider_assignments row is created.
+
+* Verify deliveries.assigned_rider_id is updated.
+
+* Verify deliveries.assignment_pending = false.
+
+3. Status Update
+
+* Verify deliveries.status becomes Pickup Assigned.
+* Verify delivery_status history row is created with Pickup Assigned.
+
+4. Pickup OTP
+
+* Verify 6-digit pickup OTP is generated.
+
+* Verify SHA-256 hash is stored in:
+
+  * deliveries.pickup_otp_hash
+
+* Verify expiry is stored in:
+
+  * deliveries.pickup_otp_expires
+
+* Verify plaintext OTP is returned only to Customer PWA.
+
+5. Rider PWA Realtime
+
+* Verify Rider PWA receives assignment automatically through Supabase Realtime.
+* Verify assignment appears in Pending Pickup without refresh.
+
+6. Assignment Data
+   Verify Rider PWA receives:
+
+* Tracking ID
+* Pickup Address
+* Delivery Address
+* Sender Details
+* Receiver Details
+* Parcel Type
+* Status = Pickup Assigned
+
+7. Failure Scenario
+   Temporarily test with no eligible riders.
+
+Verify:
+
+* deliveries.assignment_pending = true
+* status remains Order Created
+* no rider_assignments row is created
+
+---
+
+Provide Evidence
+
+For each step provide:
+
+Feature | PASS / FAIL | Evidence
+
+Include:
+
+* delivery id
+* tracking id
+* assigned rider id
+* rider_assignment id
+* generated status records
+* OTP generation confirmation
+* realtime confirmation
+
+Do not assume functionality works.
+
+Actually execute and validate the complete workflow.

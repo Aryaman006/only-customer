@@ -1,0 +1,248 @@
+# Rider Assignment Debug & Refactor
+
+The current automatic assignment flow is failing with:
+
+"No rider available"
+
+However, the database contains a valid rider:
+
+* approved = true
+* online = true
+* available = true
+* is_active = true
+* latitude populated
+* longitude populated
+
+Therefore the rider should be eligible for assignment.
+
+---
+
+# Important Schema Correction
+
+DO NOT use:
+
+* rider_locations
+* location_history
+* any other rider location table
+
+The production schema stores rider coordinates directly in:
+
+riders.latitude
+riders.longitude
+
+There is NO rider_locations table.
+
+Refactor all assignment logic to use:
+
+```sql
+riders.latitude
+riders.longitude
+```
+
+directly.
+
+---
+
+# Actual Schema
+
+## riders
+
+Relevant fields:
+
+* id
+* user_id
+* full_name
+* phone
+* vehicle_type
+* approved
+* online
+* available
+* is_active
+* latitude
+* longitude
+* last_seen_at
+
+Eligibility rules:
+
+approved = true
+online = true
+available = true
+is_active = true
+latitude IS NOT NULL
+longitude IS NOT NULL
+
+---
+
+## deliveries
+
+Relevant fields:
+
+* id
+* status
+* pickup_address
+* assigned_rider_id
+* assignment_pending
+* pickup_latitude
+* pickup_longitude
+* delivery_latitude
+* delivery_longitude
+* pickup_otp_hash
+* pickup_otp_expires
+
+---
+
+## rider_assignments
+
+Relevant fields:
+
+* id
+* rider_id
+* delivery_id
+* status
+* assigned_at
+* accepted_at
+* rejected_at
+
+---
+
+## delivery_status
+
+Relevant fields:
+
+* id
+* delivery_id
+* status
+* updated_by
+* updated_at
+
+---
+
+# Assignment Logic Requirements
+
+When payment succeeds and delivery is created:
+
+1. Read:
+
+pickup_latitude
+pickup_longitude
+
+from deliveries.
+
+Do NOT geocode again if coordinates already exist.
+
+2. Query eligible riders from riders table.
+
+3. Calculate distance using:
+
+riders.latitude
+riders.longitude
+
+4. Sort nearest first.
+
+5. Select nearest rider.
+
+6. Create rider_assignments row.
+
+7. Update deliveries:
+
+* assigned_rider_id
+* assignment_pending = false
+* status = 'Pickup Assigned'
+
+8. Create delivery_status history row.
+
+9. Generate pickup OTP.
+
+10. Return assignment information.
+
+---
+
+# Debugging Requirements
+
+Add detailed logs to triggerRiderAssignment().
+
+Log:
+
+1. Delivery ID
+2. Pickup coordinates
+3. Total riders found
+4. Eligible riders after filtering
+5. Rider IDs considered
+6. Distance calculated for each rider
+7. Nearest rider selected
+8. Assignment row creation
+9. Delivery update result
+10. OTP generation result
+
+---
+
+# Verify Rider Query
+
+Show the exact query used to fetch riders.
+
+It must use:
+
+```sql
+SELECT *
+FROM riders
+WHERE
+approved = true
+AND online = true
+AND available = true
+AND is_active = true
+AND latitude IS NOT NULL
+AND longitude IS NOT NULL;
+```
+
+If a different query is being used, explain why.
+
+---
+
+# Verify Coordinates
+
+Show:
+
+* pickup_latitude
+* pickup_longitude
+
+for the test delivery.
+
+Show:
+
+* rider latitude
+* rider longitude
+
+for the selected rider.
+
+Show the calculated distance.
+
+---
+
+# RLS Verification
+
+Confirm whether assignment logic runs:
+
+* using service role
+  OR
+* using anon/authenticated client
+
+If service role is not being used:
+
+show any RLS failures.
+
+---
+
+# Final Output
+
+Provide:
+
+1. Exact implementation of triggerRiderAssignment().
+2. Exact rider query.
+3. Exact distance calculation.
+4. Exact rider selected.
+5. Exact reason assignment previously failed.
+6. Evidence that rider assignment now works.
+
+Do not provide a summary.
+
+Provide actual code paths, queries, logs, and execution results.

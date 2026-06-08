@@ -1,0 +1,170 @@
+# Address Collection & Location Improvements
+
+Before delivery creation, improve address collection.
+
+Current manual text address entry is not sufficient for accurate rider assignment.
+
+---
+
+# Sender Location
+
+Add:
+
+Use My Current Location
+
+button.
+
+When clicked:
+
+1. Request browser location permission.
+2. Capture:
+
+   * latitude
+   * longitude
+3. Reverse geocode coordinates into a readable address.
+4. Autofill pickup address field.
+5. Allow manual editing if needed.
+
+Store:
+
+* pickup_address
+* pickup_latitude
+* pickup_longitude
+
+for the delivery.
+
+If permission is denied:
+
+Allow manual address entry.
+
+---
+
+# Receiver Location
+
+Add searchable map/location picker.
+
+Options:
+
+* Search address
+* Select location on map
+* Paste full address manually
+
+After selection:
+
+Store:
+
+* delivery_address
+* delivery_latitude
+* delivery_longitude
+
+for the delivery.
+
+---
+
+# Database Changes
+
+Provide required SQL migration before implementation.
+
+Add:
+
+deliveries
+
+* pickup_latitude double precision
+* pickup_longitude double precision
+* delivery_latitude double precision
+* delivery_longitude double precision
+
+Do not implement until migration is approved.
+
+---
+
+# Assignment Logic Update
+
+Do NOT geocode addresses every time a rider assignment occurs.
+
+Instead:
+
+Use stored coordinates.
+
+When delivery is created:
+
+Coordinates are saved once.
+
+Assignment service should use:
+
+delivery pickup coordinates
++
+rider coordinates
+
+to calculate nearest rider.
+
+This avoids repeated API calls and improves performance.
+
+---
+
+# Rider Selection
+
+Use:
+
+pickup_latitude
+pickup_longitude
+
+from deliveries
+
+and
+
+latitude
+longitude
+
+from riders
+
+to calculate nearest eligible rider.
+
+Eligible rider:
+
+approved = true
+online = true
+available = true
+is_active = true
+
+Choose nearest rider.
+
+---
+
+# Customer Experience
+
+Booking Flow:
+
+Select Pickup Location
+↓
+Use Current Location or Map
+↓
+Select Receiver Location
+↓
+Map Search or Pin Drop
+↓
+Review Addresses
+↓
+Pay
+↓
+Delivery Created
+↓
+Automatic Rider Assignment
+
+Display selected locations on a map preview before payment.
+
+---
+
+# Future Ready
+
+Store coordinates now even if customer tracking is not implemented.
+
+Coordinates will later support:
+
+* Better rider assignment
+* Delivery analytics
+* Service area validation
+* ETA estimation
+* Route optimization
+
+without additional schema changes.

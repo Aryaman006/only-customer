@@ -1,0 +1,122 @@
+The current OTP display flow works, but it is not production-ready.
+
+Current implementation:
+
+* Generate OTP
+* Store SHA-256 hash in deliveries.pickup_otp_hash
+* Store plaintext OTP in localStorage
+* Tracking page reads localStorage
+
+This is acceptable for testing only.
+
+---
+
+# Requirements
+
+Keep:
+
+* deliveries.pickup_otp_hash
+* deliveries.pickup_otp_expires
+
+---
+
+# OTP Length
+
+Change pickup OTP generation from:
+
+6 digits
+
+to:
+
+8 digits
+
+Example:
+
+48392175
+
+Use cryptographically secure random generation.
+
+---
+
+# Production OTP Display
+
+The OTP must remain visible to the authenticated customer even after:
+
+* page refresh
+* browser restart
+* login from another device
+* login from another browser
+
+Do NOT rely on localStorage as the source of truth.
+
+---
+
+# Problem To Solve
+
+A hash cannot be reversed.
+
+Since only pickup_otp_hash is stored, the plaintext OTP cannot be shown again after the original response is lost.
+
+Provide a production-ready solution.
+
+Options may include:
+
+1. Secure encrypted OTP storage
+2. Dedicated OTP table
+3. Temporary encrypted server-side storage
+4. Any equivalent secure approach
+
+Choose the best design and explain why.
+
+---
+
+# Access Control
+
+OTP should only be retrievable when ALL conditions are true:
+
+* delivery.status = 'Pickup Assigned'
+* OTP has not expired
+* customer owns the delivery
+* pickup has not been verified
+
+Do not expose OTP to anyone else.
+
+---
+
+# OTP Visibility Rules
+
+Show OTP when:
+
+* status = Pickup Assigned
+* current time < pickup_otp_expires
+* pickup_verified_at IS NULL
+
+Hide OTP immediately when:
+
+* status becomes Picked Up
+  OR
+* pickup_verified_at is populated
+  OR
+* OTP expires
+
+---
+
+# Security
+
+Do not expose plaintext OTP through public APIs.
+
+Use authenticated server-side endpoints only.
+
+Verify customer ownership before returning OTP.
+
+---
+
+# Deliverables
+
+1. Explain the chosen architecture.
+2. Explain how OTP survives refreshes and device changes.
+3. Explain how security is maintained.
+4. Implement the solution.
+5. Keep the current localStorage solution working until the new implementation is complete.
+
+Do not remove existing functionality until the replacement is verified.

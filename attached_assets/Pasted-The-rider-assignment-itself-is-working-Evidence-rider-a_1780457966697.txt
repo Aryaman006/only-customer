@@ -1,0 +1,141 @@
+The rider assignment itself is working.
+
+Evidence:
+
+* rider_assignments rows are being created.
+* deliveries.assigned_rider_id is being populated correctly.
+* Rider and delivery are linked successfully.
+
+However, the workflow is incomplete because the delivery status never transitions after assignment.
+
+Current database state:
+
+TRK260603571EDA
+→ status = Order Created
+→ assigned_rider_id populated
+
+TRK2606034E56F9
+→ status = Order Created
+→ assigned_rider_id populated
+
+Expected state after successful assignment:
+
+TRK260603571EDA
+→ status = Pickup Assigned
+
+TRK2606034E56F9
+→ status = Pickup Assigned
+
+Because the Rider PWA Pending Pickup tab only displays deliveries with:
+
+status = 'Pickup Assigned'
+
+the assigned deliveries remain hidden even though assignment succeeded.
+
+---
+
+Please perform a full audit of triggerRiderAssignment().
+
+Verify the following step-by-step:
+
+1. rider_assignments row creation
+
+   * show insert query
+   * show response
+
+2. deliveries update
+
+   * show exact update query
+   * show response
+   * verify:
+
+     * assigned_rider_id
+     * assignment_pending
+     * status
+
+3. delivery_status history creation
+
+   * show insert query
+   * show response
+
+4. pickup OTP generation
+
+   * show update query
+   * show response
+
+---
+
+Database Validation Required
+
+After assignment completes, confirm:
+
+deliveries
+
+* assigned_rider_id populated
+* assignment_pending = false
+* status = 'Pickup Assigned'
+
+delivery_status
+
+must contain:
+
+* Order Created
+* Pickup Assigned
+
+for the same delivery
+
+---
+
+Enum Validation
+
+Check the actual values allowed by delivery_status_enum.
+
+Provide:
+
+SELECT unnest(enum_range(NULL::delivery_status_enum));
+
+Verify that:
+
+'Pickup Assigned'
+
+exists exactly and matches casing/spelling.
+
+If the enum value differs in any way, update the assignment logic to use the exact enum value.
+
+---
+
+Logging
+
+Add detailed logs:
+
+[assignment] rider_assignments insert success
+[assignment] deliveries update success
+[assignment] delivery status update success
+[assignment] delivery_status history insert success
+[assignment] pickup OTP generated
+
+If any step fails, log:
+
+* SQL error
+* PostgREST error
+* Supabase error
+* enum validation error
+
+Do not swallow exceptions.
+
+---
+
+Final Output Required
+
+Show:
+
+1. Exact triggerRiderAssignment() implementation.
+2. Exact deliveries update query.
+3. Exact delivery_status insert query.
+4. Exact enum values from delivery_status_enum.
+5. Root cause of why status remained "Order Created".
+6. Evidence that new assignments now become "Pickup Assigned".
+
+Do not provide a summary.
+
+Provide actual logs, queries, and execution results.
